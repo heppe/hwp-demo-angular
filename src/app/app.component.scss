@@ -1,0 +1,78 @@
+.app-layout {
+  display: flex;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.viewer-pane {
+  flex: 0 0 auto;
+  height: 100%;
+  min-width: 0;
+  position: relative;
+}
+
+.side-pane {
+  flex: 1 1 auto;
+  height: 100%;
+  min-width: 0;
+  overflow: auto;
+}
+
+.splitter {
+  position: relative;
+  flex: 0 0 8px;
+  width: 8px;
+  height: 100%;
+  cursor: col-resize;
+  background: #d0d5dd;
+  z-index: 3;
+  touch-action: none;
+  transition: background-color 120ms ease;
+}
+
+.splitter:hover,
+.splitter.active {
+  background: #8fb4e8;
+}
+
+.splitter.active {
+  background: #4c86d6;
+}
+
+.splitter-grip {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 6px;
+  height: 36px;
+  border-radius: 999px;
+  background: #f8f9fb;
+  border: 1px solid #98a2b3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6);
+  pointer-events: none;
+}
+
+.splitter:hover .splitter-grip,
+.splitter.active .splitter-grip {
+  border-color: #2f62b0;
+  background: #ffffff;
+}
+
+.splitter-grip span {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #667085;
+}
+
+.splitter:hover .splitter-grip span,
+.splitter.active .splitter-grip span {
+  background: #2f62b0;
+}

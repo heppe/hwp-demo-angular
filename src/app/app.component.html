@@ -1,14 +1,17 @@
 <div class="container-fluid p-0 m-0">
-  <div class="row p-0 m-0" style="height: 100vh;">
+  <div class="app-layout">
     <!-- HWP WebViewer with Custom Component -->
-    <div class="col-6 p-0 m-0 border-end">
+    <div class="viewer-pane" [style.width.%]="viewerPercent">
       <app-hwp-viewer modelPath="assets/microengine.scs" (webViewerEvent)="newWebViewer($event)">
       </app-hwp-viewer>
     </div>
+    <div class="splitter" role="separator" aria-orientation="vertical" aria-label="Resize panels"
+      [class.active]="splitting"
+      (pointerdown)="startSplit($event)" (pointermove)="moveSplit($event)" (pointerup)="endSplit($event)" (pointercancel)="endSplit($event)">
+      <div class="splitter-grip" aria-hidden="true"><span></span><span></span><span></span></div>
+    </div>
     <!-- Controlls -->
-    <div class="col-6 p-0 m-0 overflow-scroll" style="height: 100vh">
-      <!-- Logo -->
-      <img src="assets/ts3d_logo.png" class="img-fluid m-3" style="max-height: 100px;" alt="TechSoft 3D LOGO">
+    <div class="side-pane">
       <!-- Nav Bar -->
       <ul class="nav nav-tabs px-3">
         <li class="nav-item">
@@ -23,14 +26,6 @@
         <!-- Home Tab -->
         <div class="tab-pane fade show" [ngClass]="{'active': currentTab === Tab.home}">
           <h2>Angular Demo for Hoops Web Platform</h2>
-          <!-- Operator Selection -->
-          <h5>Operator</h5>
-          <select class="form-select mb-3" (change)="changeOperator($event)">
-            <option value="Orbit">Orbit</option>
-            <option value="Area Select">Area Select</option>
-            <option value="Select">Select</option>
-            <option value="Measure">Measure</option>
-          </select>
           <!-- Camera Status -->
           <h5>Camera Status</h5>
           @if (!cameraStatus) {

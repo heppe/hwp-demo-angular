@@ -1,1 +1,7 @@
-<div class="bg-light w-100 h-100 position-relative" [id]="viewerId"></div>
+<div class="viewer-shell">
+  <!-- Background layer behind the HWP canvas: gradient plus branding, so the model and triad always draw over them. -->
+  <div class="viewer-backdrop" aria-hidden="true">
+    <img class="viewer-brand" src="assets/ts3d_logo.png" alt="">
+  </div>
+  <div class="viewer-surface w-100 h-100 position-relative" [id]="viewerId"></div>
+</div>

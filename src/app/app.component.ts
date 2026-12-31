@@ -24,6 +24,10 @@ export class AppComponent {
   public currentTab = Tab.home;
   public Tab = Tab;
 
+  // Splitter between the viewer and the side panel
+  public viewerPercent = 75;
+  public splitting = false;
+
   // When the WebViewer is ready
   newWebViewer(newHwv: Communicator.WebViewer) {
     this.hwv = newHwv;
@@ -40,19 +44,6 @@ export class AppComponent {
       }
     });
 
-    this.changeOperator = (event: Event) => {
-      newHwv.operatorManager.clear();
-      newHwv.operatorManager.push(Communicator.OperatorId.Orbit);
-      const newOperator = (event.target as HTMLSelectElement).value;
-      if (newOperator === "Area Select") {
-        newHwv.operatorManager.push(Communicator.OperatorId.AreaSelect);
-      } else if (newOperator === "Select") {
-        newHwv.operatorManager.push(Communicator.OperatorId.Select);
-      } else if (newOperator === "Measure") {
-        newHwv.operatorManager.push(Communicator.OperatorId.MeasurePointPointDistance);
-      }
-    }
-
     window.onresize = () => {
       newHwv.resizeCanvas();
     };
@@ -63,6 +54,36 @@ export class AppComponent {
     this.currentTab = newTab;
   }
 
-  // Change operator
-  changeOperator: (event: Event) => void = () => { /* replaced once the viewer is ready */ };
+  startSplit(event: PointerEvent): void {
+    this.splitting = true;
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    event.preventDefault();
+  }
+
+  moveSplit(event: PointerEvent): void {
+    if (!this.splitting) {
+      return;
+    }
+    const layout = (event.currentTarget as HTMLElement).parentElement;
+    if (!layout) {
+      return;
+    }
+    const rect = layout.getBoundingClientRect();
+    const minPane = 220;
+    const x = Math.min(Math.max(event.clientX - rect.left, minPane), rect.width - minPane);
+    this.viewerPercent = (x / rect.width) * 100;
+    this.hwv?.resizeCanvas();
+  }
+
+  endSplit(event: PointerEvent): void {
+    if (!this.splitting) {
+      return;
+    }
+    this.splitting = false;
+    const target = event.currentTarget as HTMLElement;
+    if (target.hasPointerCapture(event.pointerId)) {
+      target.releasePointerCapture(event.pointerId);
+    }
+    this.hwv?.resizeCanvas();
+  }
 }
