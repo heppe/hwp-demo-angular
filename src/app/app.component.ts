@@ -1,5 +1,5 @@
-import { Component } from '@angular/core';
-import { CameraStatus } from 'src/data/camera-status';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { CameraStatus } from '../data/camera-status';
 
 enum Tab {
   home,
@@ -9,7 +9,9 @@ enum Tab {
 @Component({
   selector: 'app-root',
   templateUrl: './app.component.html',
-  styleUrls: ['./app.component.scss']
+  styleUrls: ['./app.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false
 })
 export class AppComponent {
 

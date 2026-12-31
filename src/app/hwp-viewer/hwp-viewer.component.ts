@@ -1,11 +1,13 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { Input, Output, EventEmitter } from '@angular/core';
 import { v4 as uuidv4 } from 'uuid';
 
 @Component({
   selector: 'app-hwp-viewer',
   templateUrl: './hwp-viewer.component.html',
-  styleUrls: ['./hwp-viewer.component.scss']
+  styleUrls: ['./hwp-viewer.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false
 })
 export class HwpViewerComponent implements OnInit {
   @Input() modelPath: string;

@@ -1,10 +1,12 @@
-import { Component, OnInit, Input } from '@angular/core';
+import { Component, OnInit, Input, ChangeDetectionStrategy } from '@angular/core';
 import { ModelTreeComponent } from '../model-tree/model-tree.component';
 
 @Component({
   selector: 'app-model-tree-item',
   templateUrl: './model-tree-item.component.html',
-  styleUrls: ['./model-tree-item.component.scss']
+  styleUrls: ['./model-tree-item.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false
 })
 export class ModelTreeItemComponent implements OnInit {
   @Input() nodeId: Communicator.NodeId | null = null;
