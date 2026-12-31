@@ -2,6 +2,7 @@ import { AfterViewInit, Component, ChangeDetectionStrategy } from '@angular/core
 import { Input, Output, EventEmitter } from '@angular/core';
 import { v4 as uuidv4 } from 'uuid';
 import { AxisTriadOverlay } from './axis-triad';
+import { AxisAlignedDimensions } from './axis-dimensions';
 
 @Component({
   selector: 'app-hwp-viewer',
@@ -38,6 +39,7 @@ export class HwpViewerComponent implements AfterViewInit {
         const container = document.getElementById(this.viewerId);
         if (container) {
           new AxisTriadOverlay(hwv, container).create().catch((error) => console.error('Axis triad failed', error));
+          new AxisAlignedDimensions(hwv, container).create().catch((error) => console.error('Dimensions failed', error));
         }
       },
     });
