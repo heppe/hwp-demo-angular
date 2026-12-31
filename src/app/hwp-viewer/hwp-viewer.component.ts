@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { AfterViewInit, Component, ChangeDetectionStrategy } from '@angular/core';
 import { Input, Output, EventEmitter } from '@angular/core';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -9,7 +9,7 @@ import { v4 as uuidv4 } from 'uuid';
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
-export class HwpViewerComponent implements OnInit {
+export class HwpViewerComponent implements AfterViewInit {
   @Input() modelPath: string;
   @Input() operator: Communicator.OperatorId;
   @Output() webViewerEvent = new EventEmitter<Communicator.WebViewer>();
@@ -21,10 +21,8 @@ export class HwpViewerComponent implements OnInit {
     this.operator = Communicator.OperatorId.Orbit;
   }
 
-  ngOnInit(): void {}
-
   ngAfterViewInit(): void {
-    let hwv = new Communicator.WebViewer({
+    const hwv = new Communicator.WebViewer({
       containerId: this.viewerId,
       endpointUri: this.modelPath,
     });

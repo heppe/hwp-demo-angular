@@ -24,9 +24,6 @@ export class AppComponent {
   public currentTab = Tab.home;
   public Tab = Tab;
 
-  constructor() {
-  }
-
   // When the WebViewer is ready
   newWebViewer(newHwv: Communicator.WebViewer) {
     this.hwv = newHwv;
@@ -46,7 +43,7 @@ export class AppComponent {
     this.changeOperator = (event: Event) => {
       newHwv.operatorManager.clear();
       newHwv.operatorManager.push(Communicator.OperatorId.Orbit);
-      let newOperator = (event.target as HTMLSelectElement).value;
+      const newOperator = (event.target as HTMLSelectElement).value;
       if (newOperator === "Area Select") {
         newHwv.operatorManager.push(Communicator.OperatorId.AreaSelect);
       } else if (newOperator === "Select") {
@@ -67,5 +64,5 @@ export class AppComponent {
   }
 
   // Change operator
-  changeOperator(event: Event) { }
+  changeOperator: (event: Event) => void = () => { /* replaced once the viewer is ready */ };
 }
