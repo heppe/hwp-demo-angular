@@ -6,8 +6,7 @@
     "start": "ng serve",
     "build": "ng build",
     "test": "ng test",
-    "lint": "ng lint",
-    "e2e": "ng e2e"
+    "lint": "ng lint"
   },
   "private": true,
   "dependencies": {
@@ -26,20 +25,15 @@
     "zone.js": "~0.15.1"
   },
   "devDependencies": {
-    "@angular-devkit/build-angular": "^22.3.2",
     "@angular/build": "^22.3.2",
     "@angular/cli": "^22.3.2",
     "@angular/compiler-cli": "^22.3.4",
     "@eslint/js": "^10.0.1",
     "@types/node": "^22.20.8",
-    "angular-cli-ghpages": "^1.0.0-rc.1",
+    "angular-cli-ghpages": "^3.1.2",
     "angular-eslint": "22.9.0",
-    "codelyzer": "^6.0.0",
     "eslint": "^10.17.0",
     "jsdom": "^31.3.0",
-    "protractor": "~7.0.0",
-    "ts-node": "~8.3.0",
-    "tslint": "~6.1.0",
     "typescript": "~6.0.3",
     "typescript-eslint": "8.73.0",
     "vitest": "^5.0.0"

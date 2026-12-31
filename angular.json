@@ -112,18 +112,6 @@
             "runner": "vitest"
           }
         },
-        "e2e": {
-          "builder": "@angular-devkit/build-angular:protractor",
-          "options": {
-            "protractorConfig": "e2e/protractor.conf.js",
-            "devServerTarget": "angular-hwp-demo:serve"
-          },
-          "configurations": {
-            "production": {
-              "devServerTarget": "angular-hwp-demo:serve:production"
-            }
-          }
-        },
         "deploy": {
           "builder": "angular-cli-ghpages:deploy",
           "options": {}
