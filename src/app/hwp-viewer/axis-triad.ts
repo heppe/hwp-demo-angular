@@ -76,6 +76,8 @@ export class AxisTriadOverlay {
 
     this.viewer.setCallbacks({
       camera: () => this.updateCamera(),
+      // Keep labels in sync with the rendered frame during wheel zoom and animations.
+      frameDrawn: () => this.updateCamera(),
     });
     this.resizeObserver = new ResizeObserver(() => {
       this.updateViewport().then(() => this.updateLabels());

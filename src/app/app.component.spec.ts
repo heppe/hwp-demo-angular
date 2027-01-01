@@ -22,17 +22,17 @@ describe('AppComponent', () => {
     expect(app).toBeTruthy();
   });
 
-  it('should start on the Home tab', () => {
+  it('should start with no selected part', () => {
     const fixture = TestBed.createComponent(AppComponent);
     const app = fixture.componentInstance;
-    expect(app.currentTab).toEqual(app.Tab.home);
-    expect(app.cameraStatus).toBeNull();
+    expect(app.selectedPart).toBeNull();
   });
 
-  it('should render the demo heading', () => {
+  it('should show the model structure title when nothing is selected', () => {
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h2')?.textContent).toContain('Angular Demo for Hoops Web Platform');
+    expect(compiled.querySelector('.panel-title')?.textContent).toContain('Model Structure');
+    expect(compiled.querySelector('.panel-hint')).toBeNull();
   });
 });

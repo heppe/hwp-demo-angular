@@ -3,6 +3,7 @@ import { Input, Output, EventEmitter } from '@angular/core';
 import { v4 as uuidv4 } from 'uuid';
 import { AxisTriadOverlay } from './axis-triad';
 import { AxisAlignedDimensions } from './axis-dimensions';
+import { PartSelectionController } from './part-selection';
 
 @Component({
   selector: 'app-hwp-viewer',
@@ -12,6 +13,9 @@ import { AxisAlignedDimensions } from './axis-dimensions';
   standalone: false
 })
 export class HwpViewerComponent implements AfterViewInit {
+  private resizeObserver: ResizeObserver | null = null;
+  private initialFitDone = false;
+  private modelReady = false;
   /** Extra gap below the model, as a fraction of its height along the up axis. */
   private static readonly groundPlaneDropFraction = 0.08;
 
@@ -35,20 +39,56 @@ export class HwpViewerComponent implements AfterViewInit {
         hwv.view.setBackgroundColor(null, null);
       },
       modelStructureReady: () => {
+        this.modelReady = true;
+        this.applyContainerSize(hwv);
         this.configureShadow(hwv).catch((error) => console.error('Shadow setup failed', error));
         const container = document.getElementById(this.viewerId);
         if (container) {
           new AxisTriadOverlay(hwv, container).create().catch((error) => console.error('Axis triad failed', error));
           new AxisAlignedDimensions(hwv, container).create().catch((error) => console.error('Dimensions failed', error));
+          new PartSelectionController(hwv, container).create();
         }
       },
     });
 
     this.configureNavigation(hwv);
+    this.observeContainerSize(hwv);
 
     this.webViewerEvent.emit(hwv);
     hwv.start();
 
+  }
+
+  private applyContainerSize(hwv: Communicator.WebViewer): void {
+    const container = document.getElementById(this.viewerId);
+    if (!container || container.clientWidth === 0 || container.clientHeight === 0) {
+      return;
+    }
+    hwv.resizeCanvas();
+    // Fit only after the model exists; fitting earlier leaves an empty view.
+    if (this.modelReady && !this.initialFitDone) {
+      this.initialFitDone = true;
+      void hwv.view.fitWorld();
+    }
+  }
+
+  /**
+   * Keeps the canvas matched to its container. The first time the layout has a
+   * real size, resize and fit the model so it is centered in the final canvas.
+   * Later size changes only resize the canvas, preserving the user's camera.
+   */
+  private observeContainerSize(hwv: Communicator.WebViewer): void {
+    const container = document.getElementById(this.viewerId);
+    if (!container) {
+      return;
+    }
+    const apply = () => this.applyContainerSize(hwv);
+    if (typeof ResizeObserver === 'undefined') {
+      return;
+    }
+    this.resizeObserver = new ResizeObserver(() => apply());
+    this.resizeObserver.observe(container);
+    requestAnimationFrame(() => apply());
   }
 
   /**

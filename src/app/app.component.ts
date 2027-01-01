@@ -1,9 +1,11 @@
 import { Component, ChangeDetectionStrategy } from '@angular/core';
-import { CameraStatus } from '../data/camera-status';
 
-enum Tab {
-  home,
-  modelStructure
+interface SelectedPart {
+  nodeId: Communicator.NodeId;
+  name: string;
+  type: string;
+  path: string[];
+  children: { nodeId: Communicator.NodeId; name: string }[];
 }
 
 @Component({
@@ -15,14 +17,9 @@ enum Tab {
 })
 export class AppComponent {
 
-  // Model Info
-  public modelStructureIsReady = false;
-  public cameraStatus: CameraStatus | null = null;
   public hwv: Communicator.WebViewer | null = null;
-  public rootNodeId: Communicator.NodeId | null = null;
-  // Tab Control
-  public currentTab = Tab.home;
-  public Tab = Tab;
+  public selectedPart: SelectedPart | null = null;
+  public modelStructureIsReady = false;
 
   // Splitter between the viewer and the side panel
   public viewerPercent = 75;
@@ -32,26 +29,43 @@ export class AppComponent {
   newWebViewer(newHwv: Communicator.WebViewer) {
     this.hwv = newHwv;
     newHwv.setCallbacks({
-      sceneReady: () => {
-        this.cameraStatus = newHwv.view.getCamera().toJson() as CameraStatus;
-      },
       modelStructureReady: () => {
         this.modelStructureIsReady = true;
-        this.rootNodeId = newHwv.model.getAbsoluteRootNode();
       },
-      camera: () => {
-        this.cameraStatus = newHwv.view.getCamera().toJson() as CameraStatus;
-      }
+      selectionArray: () => {
+        this.updateSelectedPart(newHwv);
+      },
     });
-
-    window.onresize = () => {
-      newHwv.resizeCanvas();
-    };
   }
 
-  // Change tab
-  changeTab(newTab: Tab) {
-    this.currentTab = newTab;
+  private updateSelectedPart(hwv: Communicator.WebViewer): void {
+    const results = hwv.selectionManager.getResults();
+    if (results.length === 0) {
+      this.selectedPart = null;
+      return;
+    }
+    const model = hwv.model;
+    const nodeId = results[0].getNodeId();
+    const path: string[] = [];
+    let parent = model.getNodeParent(nodeId);
+    while (parent !== null) {
+      const name = model.getNodeName(parent);
+      if (name) {
+        path.unshift(name);
+      }
+      parent = model.getNodeParent(parent);
+    }
+    const children = model.getNodeChildren(nodeId).map((childId) => ({
+      nodeId: childId,
+      name: model.getNodeName(childId) ?? String(childId),
+    }));
+    this.selectedPart = {
+      nodeId,
+      name: model.getNodeName(nodeId) ?? String(nodeId),
+      type: Communicator.NodeType[model.getNodeType(nodeId)] ?? String(model.getNodeType(nodeId)),
+      path,
+      children,
+    };
   }
 
   startSplit(event: PointerEvent): void {

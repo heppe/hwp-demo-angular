@@ -10,60 +10,37 @@
       (pointerdown)="startSplit($event)" (pointermove)="moveSplit($event)" (pointerup)="endSplit($event)" (pointercancel)="endSplit($event)">
       <div class="splitter-grip" aria-hidden="true"><span></span><span></span><span></span></div>
     </div>
-    <!-- Controlls -->
+    <!-- Side panel: full model tree when nothing is selected, details of the selected part otherwise -->
     <div class="side-pane">
-      <!-- Nav Bar -->
-      <ul class="nav nav-tabs px-3">
-        <li class="nav-item">
-          <button class="nav-link" [ngClass]="{'active': currentTab === Tab.home}" (click)="changeTab(Tab.home)" type="button">Home</button>
-        </li>
-        <li class="nav-item">
-          <button class="nav-link" [ngClass]="{'active': currentTab === Tab.modelStructure}" (click)="changeTab(Tab.modelStructure)" type="button">ModelStructure</button>
-        </li>
-      </ul>
-      <!-- Tab Contents -->
-      <div class="tab-content p-3">
-        <!-- Home Tab -->
-        <div class="tab-pane fade show" [ngClass]="{'active': currentTab === Tab.home}">
-          <h2>Angular Demo for Hoops Web Platform</h2>
-          <!-- Camera Status -->
-          <h5>Camera Status</h5>
-          @if (!cameraStatus) {
-            <p>unavailable</p>
+      <div class="panel-body">
+        @if (!selectedPart) {
+          <h5 class="panel-title">Model Structure</h5>
+          @if (hwv && modelStructureIsReady) {
+            <app-model-tree [hwv]="hwv"></app-model-tree>
           }
-          @if (cameraStatus) {
-            <div>
-              <p class="mb-0"><strong>Position:</strong>
-              ({{cameraStatus.position.x.toFixed(2)}}, {{cameraStatus.position.y.toFixed(2)}},
-              {{cameraStatus.position.z.toFixed(2)}})
-            </p>
-            <p class="mb-0"><strong>Target:</strong>
-            ({{cameraStatus.target.x.toFixed(2)}}, {{cameraStatus.target.y.toFixed(2)}},
-            {{cameraStatus.target.z.toFixed(2)}})
-          </p>
-          <p class="mb-0"><strong>Up:</strong>
-          ({{cameraStatus.up.x.toFixed(2)}}, {{cameraStatus.up.y.toFixed(2)}}, {{cameraStatus.up.z.toFixed(2)}})
-        </p>
-        <p class="mb-0"><strong>Width:</strong> {{cameraStatus.width.toFixed(2)}} &nbsp; <strong>Height:</strong>
-      {{cameraStatus.height.toFixed(2)}}</p>
-      <p class="mb-0"><strong>Projection:</strong> {{cameraStatus.projection.toFixed(2)}} &nbsp;
-      <strong>NearLimit:</strong> {{cameraStatus.nearLimit.toFixed(2)}}
-    </p>
-    <p class="mb-0"><strong>Class Name:</strong> {{cameraStatus.className}}</p>
+        }
+        @if (selectedPart) {
+          <h5 class="panel-title">Selected Part</h5>
+          @if (selectedPart.path.length > 0) {
+            <div class="part-breadcrumb">{{ selectedPart.path.join(' / ') }}</div>
+          }
+          <div class="part-name">{{ selectedPart.name }}</div>
+          <dl class="part-props">
+            <dt>Type</dt>
+            <dd>{{ selectedPart.type }}</dd>
+            <dt>Node ID</dt>
+            <dd>{{ selectedPart.nodeId }}</dd>
+          </dl>
+          @if (selectedPart.children.length > 0) {
+            <div class="part-children-title">Children</div>
+            <ul class="part-children">
+              @for (child of selectedPart.children; track child.nodeId) {
+                <li>{{ child.name }}</li>
+              }
+            </ul>
+          }
+        }
+      </div>
+    </div>
   </div>
-}
-</div>
-<!-- ModelStructure Tab -->
-<div class="tab-pane fade show" [ngClass]="{'active': currentTab === Tab.modelStructure}">
-  <h5>Model Structure</h5>
-  @if (!modelStructureIsReady) {
-    <p>Model structure is not ready"</p>
-  }
-  @if (modelStructureIsReady) {
-    <app-model-tree [hwv]="hwv"></app-model-tree>
-  }
-</div>
-</div>
-</div>
-</div>
 </div>

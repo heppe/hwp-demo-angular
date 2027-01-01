@@ -13,6 +13,9 @@ export class AxisAlignedDimensions {
 
   private readonly svg: SVGSVGElement;
   private box: Communicator.Box | null = null;
+  private modelBox: Communicator.Box | null = null;
+  private measuredNode: Communicator.NodeId | null = null;
+  private selectionSeq = 0;
   private unitLabel = '';
   private aligned = false;
   private resizeObserver: ResizeObserver | null = null;
@@ -37,13 +40,48 @@ export class AxisAlignedDimensions {
   }
 
   async create(): Promise<void> {
-    this.box = await this.viewer.model.getModelBounding(true, true);
+    this.modelBox = await this.viewer.model.getModelBounding(true, true);
+    this.box = this.modelBox;
     this.unitLabel = this.resolveUnitLabel();
     this.viewer.setCallbacks({
       camera: () => this.update(),
+      // Reproject every drawn frame so the dimensions stay locked to the model
+      // through wheel zoom (including zoom-to-cursor), pans, and animations.
+      frameDrawn: () => this.update(),
+      selectionArray: () => {
+        void this.onSelectionChanged();
+      },
     });
+    await this.onSelectionChanged();
     this.resizeObserver = new ResizeObserver(() => this.update());
     this.resizeObserver.observe(this.container);
+    this.update();
+  }
+
+  /**
+   * While a part is selected, dimensions measure that subpart's world-space
+   * bounding box; otherwise they measure the whole model. A change while the
+   * view is aligned restarts the fade-in.
+   */
+  private async onSelectionChanged(): Promise<void> {
+    const seq = ++this.selectionSeq;
+    const results = this.viewer.selectionManager.getResults();
+    const nodeId = results.length > 0 ? results[0].getNodeId() : null;
+    if (nodeId === this.measuredNode) {
+      return;
+    }
+    let box = this.modelBox;
+    if (nodeId !== null) {
+      box = await this.viewer.model.getNodesBounding([nodeId]);
+    }
+    if (seq !== this.selectionSeq) {
+      return;
+    }
+    this.measuredNode = nodeId;
+    this.box = box;
+    if (this.aligned) {
+      this.aligned = false;
+    }
     this.update();
   }
 
