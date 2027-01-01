@@ -20,6 +20,8 @@ export class AppComponent {
   public hwv: Communicator.WebViewer | null = null;
   public selectedPart: SelectedPart | null = null;
   public modelStructureIsReady = false;
+  /** Search text for the model tree. Kept here so it survives selecting a part and returning. */
+  public treeSearch = '';
 
   // Splitter between the viewer and the side panel
   public viewerPercent = 75;
@@ -66,6 +68,23 @@ export class AppComponent {
       path,
       children,
     };
+  }
+
+  clearTreeSearch(): void {
+    this.treeSearch = '';
+  }
+
+  /** Escape in the search box clears the text; other keys stay in the box and never reach viewer shortcuts. */
+  onSearchKeyDown(event: KeyboardEvent): void {
+    event.stopPropagation();
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.treeSearch = '';
+    }
+  }
+
+  onSearchKeyUp(event: KeyboardEvent): void {
+    event.stopPropagation();
   }
 
   startSplit(event: PointerEvent): void {

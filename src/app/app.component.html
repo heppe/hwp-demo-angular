@@ -15,8 +15,18 @@
       <div class="panel-body">
         @if (!selectedPart) {
           <h5 class="panel-title">Model Structure</h5>
+          <div class="tree-search">
+            <input type="text" class="tree-search-input" placeholder="Search parts" aria-label="Search parts"
+              autocomplete="off" spellcheck="false"
+              [value]="treeSearch" (input)="treeSearch = $any($event.target).value"
+              (keydown)="onSearchKeyDown($event)" (keyup)="onSearchKeyUp($event)" (keypress)="onSearchKeyUp($event)">
+            @if (treeSearch) {
+              <button type="button" class="tree-search-clear" aria-label="Clear search" title="Clear search"
+                (click)="clearTreeSearch()">&times;</button>
+            }
+          </div>
           @if (hwv && modelStructureIsReady) {
-            <app-model-tree [hwv]="hwv"></app-model-tree>
+            <app-model-tree [hwv]="hwv" [searchText]="treeSearch"></app-model-tree>
           }
         }
         @if (selectedPart) {

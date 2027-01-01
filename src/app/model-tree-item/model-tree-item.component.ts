@@ -1,6 +1,11 @@
 import { Component, OnInit, Input, ChangeDetectionStrategy } from '@angular/core';
 import { ModelTreeComponent } from '../model-tree/model-tree.component';
 
+export interface NameSegment {
+  text: string;
+  match: boolean;
+}
+
 @Component({
   selector: 'app-model-tree-item',
   templateUrl: './model-tree-item.component.html',
@@ -53,11 +58,55 @@ export class ModelTreeItemComponent implements OnInit {
     this.hwv?.selectPart(this.isSelected ? null : this.nodeId)
   }
 
+  /** Hidden while a search is active unless this node matches or has a matching descendant. */
+  isHiddenBySearch(): boolean {
+    if (!this.modelTree || this.nodeId == null) {
+      return false;
+    }
+    return !this.modelTree.isVisible(this.nodeId);
+  }
+
+  /** While searching, ancestors of matches are shown expanded. */
+  childrenHidden(): boolean {
+    if (this.modelTree && this.modelTree.query !== '') {
+      return false;
+    }
+    return this.isCollapsed;
+  }
+
+  /** Splits the node name so the matched substring can be highlighted. */
+  nameSegments(): NameSegment[] {
+    const name = this.nodeName ?? '';
+    const query = this.modelTree?.query ?? '';
+    if (query === '') {
+      return [{ text: name, match: false }];
+    }
+    const lower = name.toLowerCase();
+    const segments: NameSegment[] = [];
+    let index = 0;
+    for (;;) {
+      const found = lower.indexOf(query, index);
+      if (found < 0) {
+        break;
+      }
+      if (found > index) {
+        segments.push({ text: name.slice(index, found), match: false });
+      }
+      segments.push({ text: name.slice(found, found + query.length), match: true });
+      index = found + query.length;
+    }
+    if (index < name.length) {
+      segments.push({ text: name.slice(index), match: false });
+    }
+    return segments;
+  }
+
   // Styles
   getCaretClass() {
+    const filtering = this.modelTree != null && this.modelTree.query !== '';
     return {
       'caret': this.children != null && this.children.length > 0,
-      'caret-down': !this.isCollapsed,
+      'caret-down': filtering || !this.isCollapsed,
     }
   }
 
