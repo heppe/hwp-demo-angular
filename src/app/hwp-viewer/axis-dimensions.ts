@@ -18,7 +18,6 @@ export class AxisAlignedDimensions {
   private selectionSeq = 0;
   private unitLabel = '';
   private aligned = false;
-  private resizeObserver: ResizeObserver | null = null;
 
   constructor(
     private readonly viewer: Communicator.WebViewer,
@@ -53,8 +52,7 @@ export class AxisAlignedDimensions {
       },
     });
     await this.onSelectionChanged();
-    this.resizeObserver = new ResizeObserver(() => this.update());
-    this.resizeObserver.observe(this.container);
+
     this.update();
   }
 
@@ -103,7 +101,7 @@ export class AxisAlignedDimensions {
     return '';
   }
 
-  private update(): void {
+  update(): void {
     const axes = this.alignedAxes();
     if (!axes || !this.box) {
       if (this.aligned) {

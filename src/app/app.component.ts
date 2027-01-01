@@ -46,18 +46,30 @@ export class AppComponent {
     }
   }
 
-  /** Re-evaluates orientation after rotation or resize and resizes the canvas. */
+  /**
+   * Re-evaluates orientation after rotation or resize, with a small hysteresis
+   * band around aspect ratio 1.0 so resizing near a square does not flap.
+   * Canvas resizing is handled by HwpViewerComponent's single ResizeObserver.
+   */
   @HostListener('window:resize')
   @HostListener('window:orientationchange')
   onWindowResize(): void {
-    const portrait = AppComponent.detectPortrait();
-    if (portrait !== this.portrait) {
-      this.portrait = portrait;
+    if (typeof window === 'undefined') {
+      return;
+    }
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const threshold = 1.03;
+    let next = this.portrait;
+    if (this.portrait && w > h * threshold) {
+      next = false;
+    } else if (!this.portrait && h > w * threshold) {
+      next = true;
+    }
+    if (next !== this.portrait) {
+      this.portrait = next;
       this.splitting = false;
     }
-    // Let the layout settle before the canvas is measured.
-    requestAnimationFrame(() => this.hwv?.resizeCanvas());
-    setTimeout(() => this.hwv?.resizeCanvas(), 150);
   }
 
   // When the WebViewer is ready
@@ -145,7 +157,6 @@ export class AppComponent {
       const x = Math.min(Math.max(event.clientX - rect.left, minPane), rect.width - minPane);
       this.viewerPercent = (x / rect.width) * 100;
     }
-    this.hwv?.resizeCanvas();
   }
 
   endSplit(event: PointerEvent): void {
@@ -157,6 +168,5 @@ export class AppComponent {
     if (target.hasPointerCapture(event.pointerId)) {
       target.releasePointerCapture(event.pointerId);
     }
-    this.hwv?.resizeCanvas();
   }
 }

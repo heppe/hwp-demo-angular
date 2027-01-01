@@ -23,7 +23,6 @@ export class AxisTriadOverlay {
   private readonly labelNodes = new Map<string, Communicator.NodeId>();
   private labelPixelSize = 0;
   private overlayCamera: Communicator.Camera | null = null;
-  private resizeObserver: ResizeObserver | null = null;
   private side = 0;
   private triadActive = false;
   private selectWasOnStack = false;
@@ -83,13 +82,15 @@ export class AxisTriadOverlay {
       // Keep labels in sync with the rendered frame during wheel zoom and animations.
       frameDrawn: () => this.updateCamera(),
     });
-    this.resizeObserver = new ResizeObserver(() => {
-      this.updateViewport().then(() => this.updateLabels());
-    });
-    this.resizeObserver.observe(this.container);
+
 
     await this.viewer.getOverlayManager().setVisibility(AxisTriadOverlay.overlayIndex, true);
     this.enableTriadDrag();
+  }
+
+  /** Updates the triad viewport and labels after the viewer canvas resizes. */
+  onResize(): void {
+    this.updateViewport().then(() => this.updateLabels());
   }
 
   /** True when a client point lies inside the triad square in the lower-left corner. */

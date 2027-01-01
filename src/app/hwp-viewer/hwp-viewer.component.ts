@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ChangeDetectionStrategy } from '@angular/core';
+import { AfterViewInit, OnDestroy, Component, ChangeDetectionStrategy } from '@angular/core';
 import { Input, Output, EventEmitter } from '@angular/core';
 import { v4 as uuidv4 } from 'uuid';
 import { AxisTriadOverlay } from './axis-triad';
@@ -13,10 +13,17 @@ import { TouchNavigationController } from './touch-navigation';
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
-export class HwpViewerComponent implements AfterViewInit {
+export class HwpViewerComponent implements AfterViewInit, OnDestroy {
   private resizeObserver: ResizeObserver | null = null;
+  private resizeTimer: ReturnType<typeof setTimeout> | null = null;
+  private lastWidth = 0;
+  private lastHeight = 0;
+  private lastDpr = 0;
+  private sceneReady = false;
   private initialFitDone = false;
   private modelReady = false;
+  private triad: AxisTriadOverlay | null = null;
+  private dimensions: AxisAlignedDimensions | null = null;
   /** Extra gap below the model, as a fraction of its height along the up axis. */
   private static readonly groundPlaneDropFraction = 0.08;
 
@@ -37,7 +44,9 @@ export class HwpViewerComponent implements AfterViewInit {
 
     hwv.setCallbacks({
       sceneReady: () => {
+        this.sceneReady = true;
         hwv.view.setBackgroundColor(null, null);
+        this.scheduleResize(hwv);
       },
       modelStructureReady: () => {
         this.modelReady = true;
@@ -45,8 +54,10 @@ export class HwpViewerComponent implements AfterViewInit {
         this.configureShadow(hwv).catch((error) => console.error('Shadow setup failed', error));
         const container = document.getElementById(this.viewerId);
         if (container) {
-          new AxisTriadOverlay(hwv, container).create().catch((error) => console.error('Axis triad failed', error));
-          new AxisAlignedDimensions(hwv, container).create().catch((error) => console.error('Dimensions failed', error));
+          this.triad = new AxisTriadOverlay(hwv, container);
+          this.triad.create().catch((error) => console.error('Axis triad failed', error));
+          this.dimensions = new AxisAlignedDimensions(hwv, container);
+          this.dimensions.create().catch((error) => console.error('Dimensions failed', error));
           new PartSelectionController(hwv, container).create();
           new TouchNavigationController(hwv, container).create();
         }
@@ -61,19 +72,55 @@ export class HwpViewerComponent implements AfterViewInit {
 
   }
 
+  ngOnDestroy(): void {
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
+    if (this.resizeTimer !== null) {
+      clearTimeout(this.resizeTimer);
+      this.resizeTimer = null;
+    }
+  }
+
+  /**
+   * Schedules a single canvas resize in a macrotask, outside ResizeObserver.
+   *
+   * ResizeObserver runs after requestAnimationFrame and right before paint.
+   * Calling hwv.resizeCanvas() there sets canvas.width/height, which clears the
+   * WebGL buffer immediately, while HOOPS only queues a redraw for the next rAF
+   * — leaving a blank frame on screen. Deferring to a macrotask lets the
+   * current frame paint its existing image, then resizes before the next rAF so
+   * HOOPS redraws at the new size before the next paint.
+   */
+  private scheduleResize(hwv: Communicator.WebViewer): void {
+    if (this.resizeTimer !== null) {
+      return;
+    }
+    this.resizeTimer = setTimeout(() => {
+      this.resizeTimer = null;
+      this.applyContainerSize(hwv);
+    }, 0);
+  }
+
   private applyContainerSize(hwv: Communicator.WebViewer): void {
+    if (!this.sceneReady) {
+      return;
+    }
     const container = document.getElementById(this.viewerId);
     if (!container || container.clientWidth === 0 || container.clientHeight === 0) {
       return;
     }
-    try {
+    const width = container.clientWidth;
+    const height = container.clientHeight;
+    const dpr = window.devicePixelRatio || 1;
+    if (width !== this.lastWidth || height !== this.lastHeight || dpr !== this.lastDpr) {
+      this.lastWidth = width;
+      this.lastHeight = height;
+      this.lastDpr = dpr;
       hwv.resizeCanvas();
-    } catch {
-      // The engine can reject a resize while the viewport is changing (for
-      // example during rotation); the next resize observer call catches up.
-      return;
+      this.triad?.onResize();
+      this.dimensions?.update();
     }
-    // Fit only after the model exists; fitting earlier leaves an empty view.
+    // Fit only once after the model exists; later resizes keep the user's camera.
     if (this.modelReady && !this.initialFitDone) {
       this.initialFitDone = true;
       void hwv.view.fitWorld();
@@ -81,22 +128,16 @@ export class HwpViewerComponent implements AfterViewInit {
   }
 
   /**
-   * Keeps the canvas matched to its container. The first time the layout has a
-   * real size, resize and fit the model so it is centered in the final canvas.
-   * Later size changes only resize the canvas, preserving the user's camera.
+   * Single ResizeObserver for the viewer container. All layout changes (window
+   * resize, rotation, splitter drag) flow through here.
    */
   private observeContainerSize(hwv: Communicator.WebViewer): void {
     const container = document.getElementById(this.viewerId);
-    if (!container) {
+    if (!container || typeof ResizeObserver === 'undefined') {
       return;
     }
-    const apply = () => this.applyContainerSize(hwv);
-    if (typeof ResizeObserver === 'undefined') {
-      return;
-    }
-    this.resizeObserver = new ResizeObserver(() => apply());
+    this.resizeObserver = new ResizeObserver(() => this.scheduleResize(hwv));
     this.resizeObserver.observe(container);
-    requestAnimationFrame(() => apply());
   }
 
   /**
