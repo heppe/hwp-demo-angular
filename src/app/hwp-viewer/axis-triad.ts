@@ -19,6 +19,9 @@ export class AxisTriadOverlay {
   private static readonly labelFactor = 1.2;
 
   private readonly labels = new Map<string, HTMLElement>();
+  /** 3D label meshes drawn inside the triad overlay, so nearer arrows can occlude them. */
+  private readonly labelNodes = new Map<string, Communicator.NodeId>();
+  private labelPixelSize = 0;
   private overlayCamera: Communicator.Camera | null = null;
   private resizeObserver: ResizeObserver | null = null;
   private side = 0;
@@ -72,6 +75,7 @@ export class AxisTriadOverlay {
     await this.viewer.model.setNodesVisibility(nodes, true);
 
     this.createLabels(rotations.map(([name]) => name));
+    await this.createLabelMeshes(rotations.map(([name]) => name));
     this.updateCamera();
 
     this.viewer.setCallbacks({
@@ -209,6 +213,7 @@ export class AxisTriadOverlay {
     }
     const previous = this.hoveredAxis;
     this.hoveredAxis = axis;
+    this.updateLabelMatrices();
     if (previous) {
       const node = this.arrowNodes.get(previous);
       if (node !== undefined) {
@@ -326,6 +331,145 @@ export class AxisTriadOverlay {
     const fontSize = Math.max(12, Math.round(this.side * 0.13));
     for (const label of this.labels.values()) {
       label.style.fontSize = fontSize + 'px';
+    }
+    this.labelPixelSize = fontSize;
+    this.updateLabelMatrices();
+  }
+
+  /**
+   * Builds each label as geometry in the triad overlay: the glyph is rasterized
+   * on a canvas, and every covered pixel becomes a small quad. Because the
+   * quads are opaque overlay geometry with depth testing, an arrow that is
+   * nearer to the camera hides the part of a label behind it. Transparent
+   * texture tricks are avoided, since transparent pixels could still write depth.
+   * The instances are screen-oriented, so the glyphs always face the viewer.
+   */
+  private async createLabelMeshes(names: string[]): Promise<void> {
+    const flags =
+      Communicator.MeshInstanceCreationFlags.ScreenOriented |
+      Communicator.MeshInstanceCreationFlags.DoNotLight |
+      Communicator.MeshInstanceCreationFlags.DoNotCut |
+      Communicator.MeshInstanceCreationFlags.DoNotExplode |
+      Communicator.MeshInstanceCreationFlags.DoNotSelect |
+      Communicator.MeshInstanceCreationFlags.ExcludeBounding;
+    for (const name of names) {
+      const mesh = this.buildGlyphMesh(name);
+      if (!mesh) {
+        continue;
+      }
+      const meshId = await this.viewer.model.createMesh(mesh);
+      const data = new Communicator.MeshInstanceData(meshId);
+      data.setCreationFlags(flags);
+      data.setOverlayIndex(AxisTriadOverlay.overlayIndex);
+      const node = await this.viewer.model.createMeshInstance(data, null, true, true);
+      this.labelNodes.set(name, node);
+      // The HTML label stays in place for hit testing, but is no longer drawn.
+      const html = this.labels.get(name);
+      if (html) {
+        html.style.opacity = '0';
+      }
+    }
+    this.updateLabelMatrices();
+  }
+
+  private buildGlyphMesh(name: string): Communicator.MeshData | null {
+    const px = 64;
+    const size = px * 2;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      return null;
+    }
+    ctx.font = '600 ' + px + 'px system-ui, -apple-system, "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    // Dark outline, then white fill, matching the previous HTML label style.
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = px * 0.14;
+    ctx.strokeText(name, size / 2, size / 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(name, size / 2, size / 2);
+    const img = ctx.getImageData(0, 0, size, size).data;
+
+    const vertices: number[] = [];
+    const colors: number[] = [];
+    // Mesh is built at 1 unit = 1 CSS pixel at the reference font size; the
+    // instance matrix scales it to the current triad size.
+    const quad = (x0: number, y0: number, x1: number, y1: number, r: number, g: number, b: number) => {
+      const pts = [[x0, y0], [x1, y0], [x1, y1], [x0, y0], [x1, y1], [x0, y1]];
+      for (const [x, y] of pts) {
+        vertices.push(x, y, 0);
+        colors.push(r, g, b, 255);
+      }
+    };
+    // Merge horizontal runs of similar pixels into rectangles.
+    for (let y = 0; y < size; y++) {
+      let runStart = -1;
+      let runColor = [0, 0, 0];
+      const flush = (end: number) => {
+        if (runStart >= 0) {
+          quad(runStart - size / 2, size / 2 - y - 1, end - size / 2, size / 2 - y, runColor[0], runColor[1], runColor[2]);
+        }
+        runStart = -1;
+      };
+      for (let x = 0; x < size; x++) {
+        const i = (y * size + x) * 4;
+        const a = img[i + 3];
+        if (a < 128) {
+          flush(x);
+          continue;
+        }
+        const c = [img[i], img[i + 1], img[i + 2]];
+        if (runStart >= 0 && (Math.abs(c[0] - runColor[0]) > 40 || Math.abs(c[1] - runColor[1]) > 40 || Math.abs(c[2] - runColor[2]) > 40)) {
+          flush(x);
+        }
+        if (runStart < 0) {
+          runStart = x;
+          runColor = c;
+        }
+      }
+      flush(size);
+    }
+    if (vertices.length === 0) {
+      return null;
+    }
+    const mesh = new Communicator.MeshData();
+    mesh.setBackfacesEnabled(true);
+    mesh.addFaces(vertices, undefined, colors);
+    return mesh;
+  }
+
+  private labelPoint(name: string): Communicator.Point3 {
+    const d = AxisTriadOverlay.arrowLength * AxisTriadOverlay.labelFactor;
+    if (name === 'X') {
+      return new Communicator.Point3(d, 0, 0);
+    }
+    if (name === 'Y') {
+      return new Communicator.Point3(0, d, 0);
+    }
+    return new Communicator.Point3(0, 0, d);
+  }
+
+  /** Places each label mesh at its axis point, scaled to the current font size. */
+  private updateLabelMatrices(): void {
+    if (this.labelNodes.size === 0 || this.side <= 0) {
+      return;
+    }
+    const pxPerUnit = this.side / AxisTriadOverlay.fieldSize;
+    const fontSize = this.labelPixelSize || Math.max(12, Math.round(this.side * 0.13));
+    // Glyph raster is 64 px per em; convert CSS px to triad units.
+    const scale = (fontSize / 64) / pxPerUnit;
+    for (const [name, node] of this.labelNodes) {
+      const c = this.labelPoint(name);
+      const hover = this.hoveredAxis === name ? 1.15 : 1;
+      const s = scale * hover;
+      const m = new Communicator.Matrix();
+      m.setScaleComponent(s, s, s);
+      m.setTranslationComponent(c.x, c.y, c.z);
+      void this.viewer.model.setNodeMatrix(node, m);
     }
   }
 
