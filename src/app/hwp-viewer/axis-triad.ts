@@ -319,8 +319,13 @@ export class AxisTriadOverlay {
 
   /** Sizes the overlay square in pixels so its side is a fixed fraction of the canvas height. */
   private async updateViewport(): Promise<void> {
-    const canvas = this.viewer.view.getCanvasSize();
-    this.side = Math.round(canvas.y * AxisTriadOverlay.sizeFraction);
+    // Use the canvas's current CSS size, capped by both dimensions so a short
+    // landscape canvas still holds the whole triad.
+    const element = this.container.querySelector('canvas');
+    const rect = element?.getBoundingClientRect();
+    const width = rect && rect.width > 0 ? rect.width : this.container.clientWidth;
+    const height = rect && rect.height > 0 ? rect.height : this.container.clientHeight;
+    this.side = Math.round(Math.min(height * AxisTriadOverlay.sizeFraction, width * 0.35, height * 0.45));
     await this.viewer.getOverlayManager().setViewport(
       AxisTriadOverlay.overlayIndex,
       Communicator.OverlayAnchor.LowerLeftCorner,

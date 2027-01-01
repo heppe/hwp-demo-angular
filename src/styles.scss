@@ -9,6 +9,23 @@ body {
   overscroll-behavior: none;
 }
 
+/* Size the app to the visible viewport. 100vh on mobile browsers includes the
+   area behind the toolbars, which pushes the bottom of the canvas (and the
+   triad) under the browser UI. 100dvh tracks the visible area; --app-height is
+   set from window.visualViewport as a fallback and for browsers that resize
+   the visual viewport without updating dvh. */
+app-root {
+  display: block;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  height: var(--app-height, 100dvh);
+}
+
+.container-fluid {
+  height: 100%;
+}
+
 canvas {
   touch-action: none;
 }

@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, HostListener } from '@angular/core';
+import { Component, ChangeDetectionStrategy, HostListener, OnInit } from '@angular/core';
 
 interface SelectedPart {
   nodeId: Communicator.NodeId;
@@ -15,7 +15,36 @@ interface SelectedPart {
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
-export class AppComponent {
+export class AppComponent implements OnInit {
+  ngOnInit(): void {
+    this.trackVisibleViewport();
+  }
+
+  /**
+   * Keeps --app-height equal to the visible viewport height, so the canvas
+   * bottom (where the triad sits) stays above mobile browser toolbars.
+   */
+  private trackVisibleViewport(): void {
+    if (typeof window === 'undefined') {
+      return;
+    }
+    const apply = () => {
+      const vv = window.visualViewport;
+      const height = vv ? vv.height : window.innerHeight;
+      if (height > 0) {
+        document.documentElement.style.setProperty('--app-height', Math.round(height) + 'px');
+      }
+    };
+    apply();
+    window.visualViewport?.addEventListener('resize', apply);
+    window.visualViewport?.addEventListener('scroll', apply);
+    window.addEventListener('resize', apply);
+    window.addEventListener('orientationchange', () => {
+      apply();
+      setTimeout(apply, 250);
+    });
+  }
+
 
   public hwv: Communicator.WebViewer | null = null;
   public selectedPart: SelectedPart | null = null;
@@ -24,7 +53,7 @@ export class AppComponent {
   public treeSearch = '';
 
   // Splitter between the viewer and the panel. Each orientation keeps its own split.
-  public landscapeViewerPercent = 75;
+  public landscapeViewerPercent = 62.5;
   public portraitViewerPercent = 62;
   public portrait = AppComponent.detectPortrait();
   public splitting = false;
