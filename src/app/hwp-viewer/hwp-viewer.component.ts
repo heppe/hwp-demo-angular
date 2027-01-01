@@ -4,6 +4,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { AxisTriadOverlay } from './axis-triad';
 import { AxisAlignedDimensions } from './axis-dimensions';
 import { PartSelectionController } from './part-selection';
+import { TouchNavigationController } from './touch-navigation';
 
 @Component({
   selector: 'app-hwp-viewer',
@@ -47,6 +48,7 @@ export class HwpViewerComponent implements AfterViewInit {
           new AxisTriadOverlay(hwv, container).create().catch((error) => console.error('Axis triad failed', error));
           new AxisAlignedDimensions(hwv, container).create().catch((error) => console.error('Dimensions failed', error));
           new PartSelectionController(hwv, container).create();
+          new TouchNavigationController(hwv, container).create();
         }
       },
     });
@@ -64,7 +66,13 @@ export class HwpViewerComponent implements AfterViewInit {
     if (!container || container.clientWidth === 0 || container.clientHeight === 0) {
       return;
     }
-    hwv.resizeCanvas();
+    try {
+      hwv.resizeCanvas();
+    } catch {
+      // The engine can reject a resize while the viewport is changing (for
+      // example during rotation); the next resize observer call catches up.
+      return;
+    }
     // Fit only after the model exists; fitting earlier leaves an empty view.
     if (this.modelReady && !this.initialFitDone) {
       this.initialFitDone = true;

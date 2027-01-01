@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectionStrategy, HostListener } from '@angular/core';
 
 interface SelectedPart {
   nodeId: Communicator.NodeId;
@@ -23,9 +23,42 @@ export class AppComponent {
   /** Search text for the model tree. Kept here so it survives selecting a part and returning. */
   public treeSearch = '';
 
-  // Splitter between the viewer and the side panel
-  public viewerPercent = 75;
+  // Splitter between the viewer and the panel. Each orientation keeps its own split.
+  public landscapeViewerPercent = 75;
+  public portraitViewerPercent = 62;
+  public portrait = AppComponent.detectPortrait();
   public splitting = false;
+
+  private static detectPortrait(): boolean {
+    return typeof window !== 'undefined' && window.innerHeight > window.innerWidth;
+  }
+
+  /** Size of the viewer pane along the split axis, in percent. */
+  get viewerPercent(): number {
+    return this.portrait ? this.portraitViewerPercent : this.landscapeViewerPercent;
+  }
+
+  set viewerPercent(value: number) {
+    if (this.portrait) {
+      this.portraitViewerPercent = value;
+    } else {
+      this.landscapeViewerPercent = value;
+    }
+  }
+
+  /** Re-evaluates orientation after rotation or resize and resizes the canvas. */
+  @HostListener('window:resize')
+  @HostListener('window:orientationchange')
+  onWindowResize(): void {
+    const portrait = AppComponent.detectPortrait();
+    if (portrait !== this.portrait) {
+      this.portrait = portrait;
+      this.splitting = false;
+    }
+    // Let the layout settle before the canvas is measured.
+    requestAnimationFrame(() => this.hwv?.resizeCanvas());
+    setTimeout(() => this.hwv?.resizeCanvas(), 150);
+  }
 
   // When the WebViewer is ready
   newWebViewer(newHwv: Communicator.WebViewer) {
@@ -102,9 +135,16 @@ export class AppComponent {
       return;
     }
     const rect = layout.getBoundingClientRect();
-    const minPane = 220;
-    const x = Math.min(Math.max(event.clientX - rect.left, minPane), rect.width - minPane);
-    this.viewerPercent = (x / rect.width) * 100;
+    if (this.portrait) {
+      const minViewer = 160;
+      const minPanel = 120;
+      const y = Math.min(Math.max(event.clientY - rect.top, minViewer), rect.height - minPanel - 8);
+      this.viewerPercent = (y / rect.height) * 100;
+    } else {
+      const minPane = 220;
+      const x = Math.min(Math.max(event.clientX - rect.left, minPane), rect.width - minPane);
+      this.viewerPercent = (x / rect.width) * 100;
+    }
     this.hwv?.resizeCanvas();
   }
 

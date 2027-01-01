@@ -1,11 +1,11 @@
 <div class="container-fluid p-0 m-0">
-  <div class="app-layout">
+  <div class="app-layout" [class.portrait]="portrait">
     <!-- HWP WebViewer with Custom Component -->
-    <div class="viewer-pane" [style.width.%]="viewerPercent">
+    <div class="viewer-pane" [style.width.%]="portrait ? null : viewerPercent" [style.height.%]="portrait ? viewerPercent : null">
       <app-hwp-viewer modelPath="assets/microengine.scs" (webViewerEvent)="newWebViewer($event)">
       </app-hwp-viewer>
     </div>
-    <div class="splitter" role="separator" aria-orientation="vertical" aria-label="Resize panels"
+    <div class="splitter" role="separator" [attr.aria-orientation]="portrait ? 'horizontal' : 'vertical'" aria-label="Resize panels"
       [class.active]="splitting"
       (pointerdown)="startSplit($event)" (pointermove)="moveSplit($event)" (pointerup)="endSplit($event)" (pointercancel)="endSplit($event)">
       <div class="splitter-grip" aria-hidden="true"><span></span><span></span><span></span></div>

@@ -1,5 +1,5 @@
 <div [class.d-none]="isHiddenBySearch()">
-  <div [ngStyle]="{'padding-left.px': level * 20 + 10}" [ngClass]="getSelectionClass()" class="list-group-item list-group-item-action d-flex py-1" style="margin-bottom: -1px;">
+  <div [ngStyle]="{'padding-left.px': level * indentStep + 10}" [ngClass]="getSelectionClass()" class="list-group-item list-group-item-action d-flex py-1" style="margin-bottom: -1px;">
       <div [ngClass]="getCaretClass()" (click)="collapseClick()" class="py-1"></div>
       <div (click)="selectClick()" class="py-1 flex-fill cursor-pointer user-select-none">@for (segment of nameSegments(); track $index) {<span [class.search-match]="segment.match">{{ segment.text }}</span>}</div>
   </div>

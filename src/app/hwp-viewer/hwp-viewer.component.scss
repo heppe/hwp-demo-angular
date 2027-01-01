@@ -41,3 +41,12 @@
 .viewer-surface canvas {
   background: transparent !important;
 }
+
+/* Small canvases: keep the branding clear of the triad in the lower-left corner. */
+@media (max-width: 600px) {
+  .viewer-brand {
+    width: 120px;
+    right: 10px;
+    bottom: 10px;
+  }
+}

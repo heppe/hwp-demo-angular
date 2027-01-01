@@ -20,6 +20,8 @@ export class ModelTreeItemComponent implements OnInit {
   @Input() modelTree: ModelTreeComponent | null = null;
 
   public nodeName: string | null = null;
+  /** Indent per tree level; smaller on narrow panels so names keep room. */
+  public indentStep = typeof window !== 'undefined' && window.innerWidth <= 900 ? 10 : 20;
   public children: Communicator.NodeId[] | null = null;
   public isCollapsed = false;
   protected isSelected = false;
