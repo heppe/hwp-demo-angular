@@ -1,7 +1,6 @@
 # HWP Demo Angular
 
 This is a demo for integrating [Hoops Web Platform](https://www.techsoft3d.com/products/hoops/web-platform/) (HWP) with Angular framework.
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 11.2.4.
 
 ## Live Demo
 
