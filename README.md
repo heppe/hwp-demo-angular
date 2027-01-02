@@ -4,8 +4,8 @@ This is a demo for integrating [Hoops Web Platform](https://www.techsoft3d.com/p
 
 ## Live Demo
 
-A live demo is running with GitHub Pages at:
-https://techsoft3d.github.io/hwp-demo-angular/
+A live demo is running at:
+https://travisheppe.com/hwp/
 
 ## Development server
 
